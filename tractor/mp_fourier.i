@@ -7,6 +7,10 @@
 #include <numpy/arrayobject.h>
 #include <math.h>
 #include <assert.h>
+#if PY_MAJOR_VERSION >= 3
+#define PyString_Check PyBytes_Check
+#define PyInt_Check PyLong_Check
+#endif
 
 %}
 

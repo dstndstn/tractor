@@ -46,6 +46,8 @@ def lanczos_shift_image(img, dx, dy, inplace=False, force_python=False):
         Ly /= Ly.sum()
         sx     = correlate1d(img, Lx, axis=1, mode='constant')
         outimg = correlate1d(sx,  Ly, axis=0, mode='constant')
+        if inplace:
+            img[:, :] = outimg
         return outimg
 
     outimg = np.empty(img.shape, np.float32)
