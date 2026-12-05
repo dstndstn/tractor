@@ -148,7 +148,7 @@ class PixelizedPSF(BaseParams, ducks.ImageCalibration):
     def getPointSourcePatch(self, px, py, minval=0., modelMask=None,
                             radius=None, derivs=False, **kwargs):
         if self.sampling != 1.:
-            return self._getOversampledPointSourcePatch(px, py, minval=minval,
+            return self._getResampledPointSourcePatch(px, py, minval=minval,
                                                         modelMask=modelMask,
                                                         radius=radius, **kwargs)
 
@@ -272,7 +272,7 @@ class PixelizedPSF(BaseParams, ducks.ImageCalibration):
 
         '''
         if self.sampling != 1.:
-            return self._getOversampledFourierTransform(px, py, radius)
+            return self._getResampledFourierTransform(px, py, radius)
 
         sz = self.getFourierTransformSize(radius)
         # print 'PixelizedPSF FFT size', sz
@@ -320,7 +320,7 @@ class PixelizedPSF(BaseParams, ducks.ImageCalibration):
                                   native_img, img)
         return xlo, ylo, native_img
 
-    def _getOversampledPointSourcePatch(self, px, py, minval=0., modelMask=None,
+    def _getResampledPointSourcePatch(self, px, py, minval=0., modelMask=None,
                                         radius=None, **kwargs):
         # get PSF image at desired pixel location
         img = self.getPixelCenteredImage(px, py)
@@ -355,7 +355,7 @@ class PixelizedPSF(BaseParams, ducks.ImageCalibration):
 
         return Patch(x0, y0, img)
 
-    def _getOversampledFourierTransform(self, px, py, radius):
+    def _getResampledFourierTransform(self, px, py, radius):
         sz = self.getFourierTransformSize(radius)
         key = (sz, px, py)
         if key in self.fftcache:
