@@ -66,6 +66,7 @@ class GpuOptimizer(GpuFriendlyOptimizer):
         super().__init__(*args, **kwargs)
         self.set_cp(cp)
         self.image_params = None
+        self.ps = None
 
     def __getstate__(self):
         d = self.__dict__.copy()
@@ -543,7 +544,6 @@ class GpuOptimizer(GpuFriendlyOptimizer):
             Nprofiles = max([len(d) for d in amixes])
             mogs = [[m for _,m,_ in amix_img] for amix_img in amixes]
 
-
         if is_galaxy:
             # Render galaxy profiles for shape derivatives
             G = self.gpu_get_unitflux_galaxy_profiles(mogs, img_params, mux, muy)
@@ -576,7 +576,6 @@ class GpuOptimizer(GpuFriendlyOptimizer):
                         y_out_slice = slice(dy)
                         y_in_slice = slice(-dy, None)
                     Gtmp[itim, :, y_out_slice, x_out_slice] = G[itim, :, y_in_slice, x_in_slice]
-
                 G = Gtmp
 
         # Now we have computed the galaxy profiles for the finite-differences steps.
@@ -707,6 +706,14 @@ class GpuOptimizer(GpuFriendlyOptimizer):
                 # and a block of rows corresponding to its pixels.
                 col = Npos + tim_band_index[i]
                 A[i * pH*pW: (i+1) * pH*pW, col] = (G[i, 0, :, :] * padie[i, :, :]).ravel()
+
+                if self.ps is not None:
+                    import pylab as plt
+                    plt.clf()
+                    plt.imshow(G[i, 0, :, :] * padie[i, :, :], interpolation='nearest', origin='lower')
+                    plt.colorbar()
+                    plt.title('flux derivative * inverr')
+                    self.ps.savefig()
             # We *could* form the *col* into an array and do this as a
             # one-liner; not sure that would be faster.
 
@@ -744,6 +751,28 @@ class GpuOptimizer(GpuFriendlyOptimizer):
             B[:Npix_total] = ((padpix - sb_counts_per_pix[:, nu, nu]) * padie).ravel()
         else:
             B[:Npix_total] = ((padpix - fluxes[:, nu, nu] * G[:, 0, :, :]) * padie).ravel()
+            if self.ps is not None:
+                import pylab as plt
+                plt.clf()
+                pix = padpix[0,:,:]
+                mn,mx = pix.min(), pix.max()
+                ima = dict(interpolation='nearest', origin='lower', vmin=mn, vmax=mx)
+                plt.imshow(pix, **ima)
+                plt.colorbar()
+                plt.title('pixels[0]')
+                self.ps.savefig()
+                plt.clf()
+                plt.imshow((fluxes[:, nu, nu] * G[:, 0, :, :])[0,:,:], **ima)
+                #interpolation='nearest', origin='lower')
+                plt.colorbar()
+                plt.title('model[0]')
+                self.ps.savefig()
+                plt.clf()
+                plt.imshow(((padpix - fluxes[:, nu, nu] * G[:, 0, :, :]) * padie)[0,:,:],
+                           interpolation='nearest', origin='lower')
+                plt.colorbar()
+                plt.title('(resid * inverr)[0]')
+                self.ps.savefig()
 
         if Npriors > 0:
             rA, cA, vA, pb, mub = priorVals
@@ -1134,6 +1163,14 @@ class GpuOptimizer(GpuFriendlyOptimizer):
         cy = H//2
         for i,psf in enumerate(psfs):
             psfimg = psf.img
+            if self.ps is not None:
+                import pylab as plt
+                plt.clf()
+                plt.imshow(psfimg, interpolation='nearest', origin='lower')
+                plt.colorbar()
+                plt.title('psf model')
+                self.ps.savefig()
+
             ph,pw = psfimg.shape
             # We assume the center of the PSF image is at:
             pcy,pcx = ph//2, pw//2
