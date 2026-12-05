@@ -473,8 +473,12 @@ class PixelizedPsfEx(PixelizedPSF):
     def getRadius(self):
         return self.radius
 
-    def getImage(self, px, py):
-        return self.psfex.at(px, py)
+    def getPixelCenteredImage(self, px, py):
+        img = self.psfex.at(px, py)
+        if self.sampling == 1.:
+            return img
+        _,_,img = self._sampleImage(img, 0., 0.)
+        return img
 
     # getPointSourcePatch is inherited from PixelizedPSF
 

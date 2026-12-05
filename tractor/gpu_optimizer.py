@@ -1163,6 +1163,7 @@ class GpuOptimizer(GpuFriendlyOptimizer):
         cy = H//2
         for i,psf in enumerate(psfs):
             psfimg = psf.img
+            psfimg = psf.getPixelCenteredImage(ipx[i], ipy[i])
             if self.ps is not None:
                 import pylab as plt
                 plt.clf()

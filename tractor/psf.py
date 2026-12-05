@@ -133,8 +133,17 @@ class PixelizedPSF(BaseParams, ducks.ImageCalibration):
     def getRadius(self):
         return self.radius
 
-    def getImage(self, px, py):
-        return self.img
+    def getPixelCenteredImage(self, px, py):
+        '''
+        Returns a *pixel-centered* image of the PSF at the native image resolution
+        (ie, not the resolution of the PSF model, if sampling != 1).
+        The center of the PSF is assumed to be in the center of the returned image.
+        '''
+        if self.sampling == 1.:
+            return self.img
+        ## FIXME -- this pretty much defeats the purpose of having an oversampled PSF...
+        _,_,img = self._sampleImage(self.img, 0., 0.)
+        return img
 
     def getPointSourcePatch(self, px, py, minval=0., modelMask=None,
                             radius=None, derivs=False, **kwargs):
@@ -146,7 +155,7 @@ class PixelizedPSF(BaseParams, ducks.ImageCalibration):
         from astrometry.util.miscutils import get_overlapping_region
 
         # get PSF image at desired pixel location
-        img = self.getImage(px, py)
+        img = self.getPixelCenteredImage(px, py)
 
         if radius is not None:
             R = int(np.ceil(radius))
@@ -314,7 +323,7 @@ class PixelizedPSF(BaseParams, ducks.ImageCalibration):
     def _getOversampledPointSourcePatch(self, px, py, minval=0., modelMask=None,
                                         radius=None, **kwargs):
         # get PSF image at desired pixel location
-        img = self.getImage(px, py)
+        img = self.getPixelCenteredImage(px, py)
 
         ix = round(float(px))
         iy = round(float(py))
@@ -616,7 +625,7 @@ class HybridPixelizedPSF(HybridPSF):
         super(HybridPixelizedPSF, self).__init__()
         self.pix = pix
         if gauss is None:
-            gauss = GaussianMixturePSF.fromStamp(pix.getImage(cx, cy), N=N)
+            gauss = GaussianMixturePSF.fromStamp(pix.getPixelCenteredImage(cx, cy), N=N)
         #print('Fit Gaussian PSF model:', gauss)
         self.gauss = gauss
 
@@ -954,11 +963,11 @@ class NormalizedPsf(object):
             fft /= n
         return fft, (cx,cy), shape, (v,w)
 
-    def getImage(self, px, py):
-        img = super().getImage(px, py)
+    def getPixelCenteredImage(self, px, py):
+        img = super().getPixelCenteredImage(px, py)
         n = np.sum(img)
         if n != 0:
-            img /= n
+            return img/n
         return img
 
     def _sampleImage(self, img, dx, dy, **kwargs):
