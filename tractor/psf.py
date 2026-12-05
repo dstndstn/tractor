@@ -133,16 +133,23 @@ class PixelizedPSF(BaseParams, ducks.ImageCalibration):
     def getRadius(self):
         return self.radius
 
+    def getPsfModelImage(self, px, py):
+        '''
+        Returns a pixel-center image of the PSF at the PSF model's resolution.
+        '''
+        return self.img
+
     def getPixelCenteredImage(self, px, py):
         '''
         Returns a *pixel-centered* image of the PSF at the native image resolution
         (ie, not the resolution of the PSF model, if sampling != 1).
         The center of the PSF is assumed to be in the center of the returned image.
         '''
+        img = self.getPsfModelImage(px, py)
         if self.sampling == 1.:
-            return self.img
+            return img
         ## FIXME -- this pretty much defeats the purpose of having an oversampled PSF...
-        _,_,img = self._sampleImage(self.img, 0., 0.)
+        _,_,img = self._sampleImage(img, 0., 0.)
         return img
 
     def getPointSourcePatch(self, px, py, minval=0., modelMask=None,
@@ -323,7 +330,7 @@ class PixelizedPSF(BaseParams, ducks.ImageCalibration):
     def _getResampledPointSourcePatch(self, px, py, minval=0., modelMask=None,
                                         radius=None, **kwargs):
         # get PSF image at desired pixel location
-        img = self.getPixelCenteredImage(px, py)
+        img = self.getPsfModelImage(px, py)
 
         ix = round(float(px))
         iy = round(float(py))

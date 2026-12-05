@@ -473,12 +473,8 @@ class PixelizedPsfEx(PixelizedPSF):
     def getRadius(self):
         return self.radius
 
-    def getPixelCenteredImage(self, px, py):
-        img = self.psfex.at(px, py)
-        if self.sampling == 1.:
-            return img
-        _,_,img = self._sampleImage(img, 0., 0.)
-        return img
+    def getPsfModelImage(self, px, py):
+        return self.psfex.at(px, py)
 
     # getPointSourcePatch is inherited from PixelizedPSF
 
@@ -743,9 +739,8 @@ class NormalizedPixelizedPsfEx(NormalizedPsf, PixelizedPsfEx):
     def constantPsfAt(self, x, y):
         pix = self.psfex.at(x, y)
         n = pix.sum()
-        if n != 0:
-            pix /= n
-        return NormalizedPixelizedPsf(pix, sampling=self.sampling)
+        assert(n > 0)
+        return NormalizedPixelizedPsf(pix/n, sampling=self.sampling)
 
 if __name__ == '__main__':
     import sys
