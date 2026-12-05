@@ -440,7 +440,7 @@ class PixelizedPsfEx(PixelizedPSF):
         super().__init__(img, sampling=self.psfex.sampling)
 
     def __str__(self):
-        return 'PixelizedPsfEx'
+        return 'PixelizedPsfEx(sampling=%.2f)' % self.psfex.sampling
 
     def hashkey(self):
         return ('PixelizedPsfEx', self.fn, self.ext)
@@ -738,7 +738,7 @@ class CachingPsfEx(PsfEx):
 
 class NormalizedPixelizedPsfEx(NormalizedPsf, PixelizedPsfEx):
     def __str__(self):
-        return 'NormalizedPixelizedPsfEx'
+        return 'NormalizedPixelizedPsfEx(sampling=%.2f)' % self.sampling
 
     def constantPsfAt(self, x, y):
         pix = self.psfex.at(x, y)

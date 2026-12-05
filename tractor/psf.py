@@ -107,7 +107,7 @@ class PixelizedPSF(BaseParams, ducks.ImageCalibration):
             self.nativeH = int(np.ceil(self.H * self.sampling))
 
     def __str__(self):
-        return 'PixelizedPSF'
+        return 'PixelizedPSF(sampling=%.2f)' % self.sampling
 
     def clear_cache(self):
         self.fftcache = {}
@@ -979,4 +979,4 @@ class NormalizedPsf(object):
 
 class NormalizedPixelizedPsf(NormalizedPsf, PixelizedPSF):
     def __str__(self):
-        return 'NormalizedPixelizedPSF'
+        return 'NormalizedPixelizedPSF(sampling=%.2f)' % self.sampling
