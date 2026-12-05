@@ -857,7 +857,7 @@ class GpuOptimizer(GpuFriendlyOptimizer):
 
         img_params = Duck()
         psfH, psfW = np.array([psf.shape for psf in psfs]).T
-        P, (cx, cy), (pH, pW), (v, w), psf_mogs, psf_pad = self.get_vectorized_psfs(psfs, halfsize)
+        P, (cx, cy), (pH, pW), (v, w), psf_mogs, psf_pad = self.get_vectorized_psfs(psfs, halfsize, ipx,ipy)
         assert(pW % 2 == 0)
         assert(pH % 2 == 0)
         Nimages = len(tims)
@@ -1130,7 +1130,7 @@ class GpuOptimizer(GpuFriendlyOptimizer):
 
         return G
 
-    def get_vectorized_psfs(self, psfs, halfsize):
+    def get_vectorized_psfs(self, psfs, halfsize, ipx, ipy):
         cp = self.cp
 
         psfmogs = []
@@ -1152,7 +1152,6 @@ class GpuOptimizer(GpuFriendlyOptimizer):
             varrs[i, :psfmog.K, 2] = psfmog.var[:, 1, 1]
         psf_mogs = amps,varrs
 
-        imsize = psfs[0].img.shape
         for psf in psfs:
             assert(psf.sampling == 1.)
 
