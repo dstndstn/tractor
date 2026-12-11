@@ -138,6 +138,10 @@ class Tractor(MultiParams):
         if model_kwargs is None:
             model_kwargs = {}
         self.model_kwargs = model_kwargs
+        self.rendering_tricks = []
+
+    def addRenderingTrick(self, psf_type, galaxy_type, func):
+        self.rendering_tricks.append((psf_type, galaxy_type, func))
 
     def __str__(self):
         s = ('%s with %i sources and %i images' % (
@@ -435,14 +439,26 @@ class Tractor(MultiParams):
             img.getSky().addTo(mod)
         if srcs is None:
             srcs = self.catalog
+        psf_type = type(img.getPsf())
         for src in srcs:
             if src is None:
                 continue
-            patch = self.getModelPatch(img, src, minsb=minsb, **kwargs)
+            src_type = type(src)
+            trick = self.findRenderingTrick(psf_type, src_type)
+            if trick is not None:
+                patch = trick(img, src)
+            else:
+                patch = self.getModelPatch(img, src, minsb=minsb, **kwargs)
             if patch is None:
                 continue
             patch.addTo(mod)
         return mod
+
+    def findRenderingTrick(self, psf_type, src_type):
+        for pt, st, f in self.rendering_tricks:
+            if issubclass(psf_type, pt) and issubclass(src_type, st):
+                return f
+        return None
 
     def getModelImages(self, **kwargs):
         for img in self.images:
