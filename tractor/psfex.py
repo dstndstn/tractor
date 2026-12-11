@@ -440,7 +440,7 @@ class PixelizedPsfEx(PixelizedPSF):
         super().__init__(img, sampling=self.psfex.sampling)
 
     def __str__(self):
-        return 'PixelizedPsfEx'
+        return 'PixelizedPsfEx(sampling=%.2f)' % self.psfex.sampling
 
     def hashkey(self):
         return ('PixelizedPsfEx', self.fn, self.ext)
@@ -473,7 +473,7 @@ class PixelizedPsfEx(PixelizedPSF):
     def getRadius(self):
         return self.radius
 
-    def getImage(self, px, py):
+    def getPsfModelImage(self, px, py):
         return self.psfex.at(px, py)
 
     # getPointSourcePatch is inherited from PixelizedPSF
@@ -517,8 +517,6 @@ class PixelizedPsfEx(PixelizedPSF):
         #print('sum of inverse Fourier transform of PSF:', np.sum(np.fft.irfft2(sumfft, s=shape)))
         return sumfft, (cx, cy), shape, (v, w)
 
-
-# dstn originally misnamed this class "PsfEx".  We keep that name as an alias below.
 
 class VaryingGaussianPsfEx(VaryingGaussianPSF):
     def __init__(self, fn, W, H, ext=1,
@@ -682,66 +680,19 @@ class VaryingGaussianPsfEx(VaryingGaussianPSF):
                 T.set(nm, pp[:, :, i].reshape((1, ny, nx)))
         T.writeto(fn, header=hdr)
 
-
-PsfEx = VaryingGaussianPsfEx
-
-
 def typestring(t):
     t = repr(t).replace("<class '", '').replace("'>", "")
     return t
 
-
-class CachingPsfEx(PsfEx):
-    @staticmethod
-    def fromPsfEx(psfex, **kwargs):
-        c = CachingPsfEx(None, psfex.W, psfex.H, nx=psfex.nx, ny=psfex.ny,
-                         scale=psfex.scale, K=psfex.K,
-                         psfClass=psfex.psfclass, **kwargs)
-        for k in ['sampling', 'xscale', 'yscale', 'x0', 'y0', 'degree', 'radius',
-                  'psfbases', 'splinedata', 'splines']:
-            setattr(c, k, getattr(psfex, k, None))
-        return c
-
-    def __init__(self, *args, **kwargs):
-        from tractor.cache import Cache
-        rounding = kwargs.pop('rounding', 100)
-        super(CachingPsfEx, self).__init__(*args, **kwargs)
-        self.cache = Cache(maxsize=100)
-        # round pixel coordinates to the nearest...
-        self.rounding = rounding
-
-    def __str__(self):
-        return '%s: rounding %i, %s' % (getClassName(self), self.rounding,
-                                        super(CachingPsfEx, self).__str__())
-
-    # For pickling
-    def __getstate__(self):
-        self.cache.clear()
-        return self.__dict__
-
-    def psfAt(self, x, y):
-        # Center of rounding cell:
-        cx = int(x / self.rounding) * self.rounding + self.rounding // 2
-        cy = int(y / self.rounding) * self.rounding + self.rounding // 2
-        key = (cx, cy)
-        mog = self.cache.get(key, None)
-        if mog is not None:
-            return mog
-        mog = super(CachingPsfEx, self).psfAt(cx, cy)
-        # print 'CachingPsf: getting PSF at', cx,cy, '->', mog
-        self.cache.put(key, mog)
-        return mog
-
 class NormalizedPixelizedPsfEx(NormalizedPsf, PixelizedPsfEx):
     def __str__(self):
-        return 'NormalizedPixelizedPsfEx'
+        return 'NormalizedPixelizedPsfEx(sampling=%.2f)' % self.sampling
 
     def constantPsfAt(self, x, y):
         pix = self.psfex.at(x, y)
         n = pix.sum()
-        if n != 0:
-            pix /= n
-        return NormalizedPixelizedPsf(pix, sampling=self.sampling)
+        assert(n > 0)
+        return NormalizedPixelizedPsf(pix/n, sampling=self.sampling)
 
 if __name__ == '__main__':
     import sys

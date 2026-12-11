@@ -153,7 +153,6 @@ class SdssPointSource(PointSource):
             else:
                 patch += patcha * fa
 
-        #print('PointSource: PSF patch has sum', patch.getImage().sum())
         return patch * counts
 
 
