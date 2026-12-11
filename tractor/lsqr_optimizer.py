@@ -287,6 +287,8 @@ class LsqrOptimizer(Optimizer):
         X = self.getLinearUpdateDirection(tractor, **kwa)
         if X is None:
             # Failure
+            if just_variance:
+                return None
             return (0., None, 0.)
         if variance:
             if len(X) == 0:
